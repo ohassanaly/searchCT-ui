@@ -5,27 +5,50 @@ import './SearchBar.css';
 export const SearchBar = ({setResults}) => {
     const [input, setInput] = useState("");
 
-    const fetchData = (value) => {
-        fetch("https://jsonplaceholder.typicode.com/users")
-        .then((response) => response.json())
-        .then((json) => {
-            /* for the seek of the project we ar efiltering from the frontend side */
-            const results = json.filter((user) => {
-                return value && user && user.name && user.name.toLowerCase().includes(value)
-            });
-            setResults(results);
-        });
-    };
+  const handleSearch = async () => {
+    if (!input.trim()) return; // do nothing if empty
 
-    const handleChange = (value) => {
-        setInput(value)
-        fetchData(value)
+    try {
+      const response = await fetch("http://127.0.0.1:8000/search/", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ user_input: input }),
+      });
+    
+    // try {
+    //   const response = await fetch("https://jsonplaceholder.typicode.com/users", {
+    //     method: "GET"
+    //   });
+    
+
+      if (!response.ok) {
+        console.error("Server error:", response.statusText);
+        return;
+      }
+
+      const data = await response.json();
+      setResults(data); // update parent with results
+    } catch (error) {
+      console.error("Fetch error:", error);
     }
+  };
+
+    const handleKeyDown = (e) => {
+        if (e.key === "Enter") {
+        handleSearch();
+        }
+    };
 
     return (
         <div className="input-wrapper">
             <FaSearch id="search-icon"/>
-            <input placeholder="Type to search..." value={input} onChange={(e) => handleChange(e.target.value)}/>
+            <input placeholder="Type to search..." 
+            value={input} 
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}/>
         </div>
 
     )
